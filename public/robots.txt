@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Allow: /welcome
+Allow: /feed
+Allow: /search
+Allow: /provider/
+Allow: /terms
+Allow: /auth/login
+Allow: /auth/signup
+
+Disallow: /admin
+Disallow: /messages
+Disallow: /bookings
+Disallow: /profile
+Disallow: /onboarding/
+
+Sitemap: https://quickfix.app/sitemap.xml

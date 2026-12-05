@@ -1,0 +1,19 @@
+{
+  "name": "QuickFix — Service Marketplace",
+  "short_name": "QuickFix",
+  "description": "Connect with Ghana Card verified artisans and transact safely with 70/30 escrow.",
+  "start_url": "/feed",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#38BDF8",
+  "background_color": "#FFFFFF",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
