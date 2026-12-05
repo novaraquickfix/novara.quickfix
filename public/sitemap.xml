@@ -1,32 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://quickfix.app/welcome</loc>
+    <loc>https://novaraquickfix.vercel.app/welcome</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://quickfix.app/feed</loc>
+    <loc>https://novaraquickfix.vercel.app/feed</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://quickfix.app/search</loc>
+    <loc>https://novaraquickfix.vercel.app/search</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://quickfix.app/auth/signup</loc>
+    <loc>https://novaraquickfix.vercel.app/auth/signup</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://quickfix.app/auth/login</loc>
+    <loc>https://novaraquickfix.vercel.app/auth/login</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://quickfix.app/terms</loc>
+    <loc>https://novaraquickfix.vercel.app/terms</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>

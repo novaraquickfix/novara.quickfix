@@ -14,4 +14,4 @@ Disallow: /bookings
 Disallow: /profile
 Disallow: /onboarding/
 
-Sitemap: https://quickfix.app/sitemap.xml
+Sitemap: https://novaraquickfix.vercel.app/sitemap.xml
