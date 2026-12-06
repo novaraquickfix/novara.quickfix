@@ -211,7 +211,7 @@ export function SeoManager() {
           : ROUTE_META['/welcome']);
 
     const origin = window.location.origin;
-    const canonicalPath = path === '/' ? '/welcome' : path;
+    const canonicalPath = path === '/' ? '/' : path;
     const canonicalUrl = `${origin}${canonicalPath}`;
 
     document.title = config.title;
