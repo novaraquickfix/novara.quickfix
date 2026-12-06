@@ -323,6 +323,11 @@ export default function WelcomeScreen() {
                     { label: 'Custom Tailoring & Fashion', q: 'Tailoring' },
                     { label: 'CCTV & Home Security', q: 'Security' },
                     { label: 'Event Photography', q: 'Photography' },
+                    { label: 'Private Home Tutor', q: 'Tutoring' },
+                    { label: 'Shoe Repair & Shoemaker', q: 'Shoemaking' },
+                    { label: 'Fix Leaking Pipe & Taps', q: 'Plumbing' },
+                    { label: 'House Wiring & Faults', q: 'Electrical' },
+                    { label: 'Hire Skilled Handyman', q: '' },
                   ].map((item) => (
                     <Link
                       key={item.label}
@@ -336,6 +341,12 @@ export default function WelcomeScreen() {
               </div>
 
               <div>
+                <h3 className="text-xs font-black uppercase tracking-wider text-gray-500 mb-2">
+                  What People Use Novara QuickFix For
+                </h3>
+                <p className="text-xs text-gray-600 leading-relaxed mb-4">
+                  Book skilled tradespeople and local service providers online — whether you need an emergency plumber to fix a leaking pipe, a licensed electrician for house wiring, borehole &amp; water pump drilling, a mobile auto mechanic, furniture carpentry, house painting, tiling &amp; masonry, deep cleaning, moving &amp; delivery, catering, tailoring, tutoring, or CCTV security installation.
+                </p>
                 <h3 className="text-xs font-black uppercase tracking-wider text-gray-500 mb-2">
                   Regions &amp; Major Cities Served Worldwide
                 </h3>
@@ -362,7 +373,7 @@ export default function WelcomeScreen() {
                   How are service providers verified on Novara QuickFix?
                 </h3>
                 <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                  Every service provider completes both Personal and Business onboarding with an active phone number and NIA Ghana Card ID + photo, which QuickFix Admin reviews before granting the Verified ID badge.
+                  Every service provider completes both Personal and Business onboarding with an active phone number and verified national ID (such as NIA Ghana Card &amp; photo), which QuickFix Admin reviews before granting the Verified ID badge.
                 </p>
               </div>
             </div>
