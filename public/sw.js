@@ -30,8 +30,8 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: payload.body,
-    icon: '/favicon.svg',
-    badge: '/favicon.svg',
+    icon: '/favicon-192x192.png',
+    badge: '/favicon-96x96.png',
     tag: payload.tag || 'quickfix-general',
     renotify: true,
     vibrate: [150, 70, 150],
