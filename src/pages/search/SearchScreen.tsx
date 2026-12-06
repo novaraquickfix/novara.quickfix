@@ -81,11 +81,14 @@ export default function SearchScreen() {
   const filtered = providers.filter((p) => {
     const matchCat = selectedCat === 'all' || p.category === selectedCat;
     const matchCountry = selectedCountry === 'all' || p.country === selectedCountry;
+    const q = query.trim().toLowerCase();
     const matchQuery =
-      p.name.toLowerCase().includes(query.toLowerCase()) ||
-      p.businessName.toLowerCase().includes(query.toLowerCase()) ||
-      p.categoryLabel.toLowerCase().includes(query.toLowerCase()) ||
-      p.location.toLowerCase().includes(query.toLowerCase());
+      !q ||
+      p.name.toLowerCase().includes(q) ||
+      p.businessName.toLowerCase().includes(q) ||
+      p.categoryLabel.toLowerCase().includes(q) ||
+      p.location.toLowerCase().includes(q) ||
+      p.country.toLowerCase().includes(q);
     return matchCat && matchCountry && matchQuery;
   });
 

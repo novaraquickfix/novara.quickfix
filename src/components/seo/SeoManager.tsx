@@ -10,30 +10,30 @@ interface RouteSeoConfig {
 
 const ROUTE_META: Record<string, RouteSeoConfig> = {
   '/': {
-    title: 'QuickFix — Verified Artisans, Trade Services & 70/30 Escrow Protection',
+    title: 'QuickFix (Novara QuickFix) — Find Verified Plumbers, Electricians, Mechanics & Artisans Worldwide',
     description:
-      'Connect with Ghana Card verified plumbers, borehole drillers, electricians, carpenters, mechanics & caterers backed by 70/30 Paystack escrow protection.',
+      'Hire ID-verified plumbers, borehole drillers, electricians, carpenters, auto mechanics, painters & caterers across Ghana, Nigeria, Kenya, South Africa, UK, US, Canada & UAE with 70/30 Paystack escrow protection.',
     robots: 'index, follow',
     breadcrumbName: 'Home',
   },
   '/welcome': {
-    title: 'QuickFix — Find Trusted Fixers & Verified Artisans Near You',
+    title: 'QuickFix (Novara QuickFix) — Trusted Handymen & Verified Artisans Worldwide',
     description:
-      'Explore popular trade categories, compare verified local fixers in Ghana & Africa, and transact safely with QuickFix 70/30 escrow.',
+      'Find vetted plumbers, borehole drillers, electricians, carpenters, painters, cleaners & mechanics near you worldwide. Compare work showcase portfolios and book safely with 70/30 escrow.',
     robots: 'index, follow',
     breadcrumbName: 'Welcome',
   },
   '/feed': {
-    title: 'Work Showcase — Real Projects by Verified Artisans | QuickFix',
+    title: 'Work Showcase — Real Plumbing, Borehole, Carpentry & Mechanic Projects | QuickFix',
     description:
-      'Browse real photos and videos of completed plumbing, borehole, carpentry, painting, and mechanical work by QuickFix verified providers.',
+      'Browse real photos and videos of completed plumbing, electrical, borehole drilling, painting, carpentry, and auto repair work by verified artisans worldwide.',
     robots: 'index, follow',
     breadcrumbName: 'Work Showcase',
   },
   '/search': {
-    title: 'Find Verified Artisans & Trade Professionals | QuickFix',
+    title: 'Find Verified Artisans, Plumbers, Electricians & Mechanics Worldwide | QuickFix',
     description:
-      'Filter verified plumbers, electricians, borehole drillers, carpenters, and caterers by trade, rating, and pricing on QuickFix.',
+      'Search ID-verified plumbers, electricians, borehole drillers, auto mechanics, carpenters, cleaners & caterers across Accra, Lagos, Nairobi, Johannesburg, London, Toronto & Dubai.',
     robots: 'index, follow',
     breadcrumbName: 'Find Fixers',
   },

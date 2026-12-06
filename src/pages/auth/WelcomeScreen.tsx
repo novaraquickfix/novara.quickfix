@@ -129,11 +129,11 @@ export default function WelcomeScreen() {
             </span>
 
             <h1 className="text-2xl font-black text-gray-900 tracking-tight leading-snug mb-2">
-              Find Trusted Fixers Across All Countries
+              Find Verified Plumbers, Mechanics &amp; Artisans Worldwide
             </h1>
 
             <p className="text-gray-500 text-xs leading-relaxed max-w-xs mb-4">
-              Plumbers, borehole drillers, carpenters, caterers & shoemakers — ready on demand in your currency.
+              QuickFix (Novara QuickFix) connects you with ID-verified plumbers, borehole drillers, electricians, carpenters, mechanics &amp; caterers across Africa, UK, US, Canada &amp; beyond.
             </p>
           </div>
 
@@ -180,11 +180,11 @@ export default function WelcomeScreen() {
               </div>
 
               <h1 className="text-4xl lg:text-5xl font-black text-gray-900 tracking-tight leading-[1.15] mb-4">
-                Find Trusted Fixers Near You
+                Find Verified Artisans &amp; Fixers Worldwide
               </h1>
 
               <p className="text-base text-gray-600 leading-relaxed mb-6 max-w-xl">
-                From plumbers & carpenters to borehole drillers & caterers. Real pros verified for quality in your exact city with zero hidden conversion cuts.
+                Hire ID-verified plumbers, electricians, borehole drillers, carpenters, auto mechanics, painters, cleaners &amp; caterers across Ghana, Nigeria, Kenya, South Africa, UK, US, Canada &amp; UAE — backed by 70/30 Paystack escrow protection.
               </p>
 
               {/* Popular Trade Categories — Synced Banner Slideshow */}
@@ -295,6 +295,79 @@ export default function WelcomeScreen() {
 
           </div>
         </div>
+
+        {/* Popular Searches, Worldwide Cities Covered & Visible FAQ (Helps Visitors & Google Discovery) */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-sky-100 bg-sky-50/20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-6 space-y-5">
+              <div>
+                <h2 className="text-base font-black text-gray-900 mb-2">
+                  Popular Service Searches on Novara QuickFix
+                </h2>
+                <p className="text-xs text-gray-500 mb-3">
+                  Jump directly to verified trade specialists and real work showcases worldwide:
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { label: 'Emergency Plumber Near Me', q: 'Plumbing' },
+                    { label: 'Borehole & Well Drilling', q: 'Borehole' },
+                    { label: 'Certified Electrician', q: 'Electrical' },
+                    { label: 'Auto Mechanic & Diagnostics', q: 'Mechanic' },
+                    { label: 'Carpenter & Furniture Maker', q: 'Carpentry' },
+                    { label: 'House Painting & Finishing', q: 'Painting' },
+                    { label: 'Event & Wedding Catering', q: 'Catering' },
+                    { label: 'Home & Office Cleaning', q: 'Cleaning' },
+                    { label: 'Masonry, Tiling & Building', q: 'Masonry' },
+                    { label: 'Landscaping & Lawn Care', q: 'Landscaping' },
+                    { label: 'Moving & Delivery Movers', q: 'Moving' },
+                    { label: 'Custom Tailoring & Fashion', q: 'Tailoring' },
+                    { label: 'CCTV & Home Security', q: 'Security' },
+                    { label: 'Event Photography', q: 'Photography' },
+                  ].map((item) => (
+                    <Link
+                      key={item.label}
+                      to={`/search?q=${encodeURIComponent(item.q)}`}
+                      className="px-3 py-1.5 rounded-full bg-white border border-sky-200 text-xs font-semibold text-[#0284C7] hover:bg-sky-50 transition"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-black uppercase tracking-wider text-gray-500 mb-2">
+                  Regions &amp; Major Cities Served Worldwide
+                </h3>
+                <p className="text-xs text-gray-600 leading-relaxed">
+                  Accra · Kumasi · Tema · Takoradi · Lagos · Abuja · Nairobi · Mombasa · Johannesburg · Cape Town · Kampala · Dar es Salaam · Kigali · Dakar · London · New York · Toronto · Sydney · Dubai — supporting GHS, NGN, KES, ZAR, USD, GBP, CAD, AUD &amp; AED.
+                </p>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 space-y-3">
+              <h2 className="text-base font-black text-gray-900">
+                Frequently Asked Questions
+              </h2>
+              <div className="p-4 rounded-2xl bg-white border border-sky-100">
+                <h3 className="text-xs font-extrabold text-gray-900">
+                  How does QuickFix 70/30 Escrow Protection work?
+                </h3>
+                <p className="text-xs text-gray-600 mt-1 leading-relaxed">
+                  Clients pay a 70% initial deposit via Paystack (MTN MoMo, Telecel Cash, AT Money, or Visa/Mastercard) into escrow before work starts. The artisan uploads completion photos, and the final 30% is released only after inspection.
+                </p>
+              </div>
+              <div className="p-4 rounded-2xl bg-white border border-sky-100">
+                <h3 className="text-xs font-extrabold text-gray-900">
+                  How are service providers verified on Novara QuickFix?
+                </h3>
+                <p className="text-xs text-gray-600 mt-1 leading-relaxed">
+                  Every service provider completes both Personal and Business onboarding with an active phone number and NIA Ghana Card ID + photo, which QuickFix Admin reviews before granting the Verified ID badge.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* Structured Footer with Sitelinks */}
         <footer className="py-5 px-4 border-t border-sky-100 bg-sky-50/30 text-center text-xs text-gray-500">
