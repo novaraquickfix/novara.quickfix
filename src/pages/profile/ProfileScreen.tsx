@@ -251,21 +251,29 @@ export default function ProfileScreen() {
         return;
       }
 
+      const nextVerStatus = provProfile?.verification_status || profile.verification_status || 'unverified';
+      const nextIdVerified = !!(provProfile?.id_verified ?? profile.id_verified);
+
       setProfile({
         ...profile,
         role: 'provider',
         ghana_card_number: provProfile?.ghana_card_number || profile.ghana_card_number || null,
         ghana_card_image_url: provProfile?.ghana_card_image_url || profile.ghana_card_image_url || null,
-        id_verified: provProfile?.id_verified ?? profile.id_verified,
-        verification_status: provProfile?.verification_status || profile.verification_status,
+        id_verified: nextIdVerified,
+        verification_status: nextVerStatus,
         phone_verified: provProfile?.phone_verified ?? profile.phone_verified,
       });
 
       if (isSupabaseConfigured() && isValidUuid(profile.id)) {
-        await api.updateProfile(profile.id, { role: 'provider' });
+        await api.updateProfile(profile.id, { role: 'provider', onboarding_complete: true });
       }
 
-      flashSaved('Provider Mode Active', 'Welcome back to your Provider Hub');
+      flashSaved(
+        'Provider Mode Active',
+        nextIdVerified
+          ? 'Welcome back to your Verified Provider Hub'
+          : 'Entered Provider Hub · ID verification pending Admin approval'
+      );
       navigate('/home');
     } finally {
       setSwitchingRole(false);

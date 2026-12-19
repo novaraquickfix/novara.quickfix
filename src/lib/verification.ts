@@ -144,6 +144,17 @@ export async function uploadGhanaCardImage(userId: string, file: File): Promise<
   });
 
   if (error) {
+    // Graceful fallback if the private `id-verifications` bucket SQL hasn't been executed yet
+    if (/bucket.*not\s*found|not\s*found/i.test(error.message || '')) {
+      const fallbackPath = `id-verification/${ownerId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+      const { error: fbErr } = await supabase.storage
+        .from('showcase-media')
+        .upload(fallbackPath, file, { contentType: file.type, upsert: true });
+      if (!fbErr) {
+        const { data } = supabase.storage.from('showcase-media').getPublicUrl(fallbackPath);
+        if (data?.publicUrl) return data.publicUrl;
+      }
+    }
     throw new Error(error.message || 'Could not upload Ghana Card photo to secure storage.');
   }
 
@@ -191,11 +202,13 @@ export interface ProviderCompletenessResult {
   complete: boolean;
   missing: string[];
   firstIncompleteStep: 1 | 2 | 3 | 4;
+  idSubmitted: boolean;
 }
 
 /**
  * Evaluates whether both a user's Personal Profile and Business Provider Profile
- * contain all required details to operate as a Service Provider on QuickFix.
+ * contain all required details to enter the Service Provider Hub on QuickFix.
+ * Admin ID verification status (`unverified` / `pending` / `verified`) never blocks entry.
  */
 export function checkProviderSetupComplete(
   profile: {
@@ -210,6 +223,7 @@ export function checkProviderSetupComplete(
     service_area?: string | null;
     base_price?: number | null;
     ghana_card_number?: string | null;
+    availability?: Record<string, any> | null;
   } | null,
   categories: string[] = []
 ): ProviderCompletenessResult {
@@ -249,7 +263,13 @@ export function checkProviderSetupComplete(
     missing.push('Professional Bio');
     markStep(2);
   }
-  if (!categories || categories.length === 0) {
+  const effectiveCats =
+    categories && categories.length > 0
+      ? categories
+      : Array.isArray(providerProfile?.availability?._categories)
+        ? providerProfile.availability!._categories
+        : [];
+  if (effectiveCats.length === 0) {
     missing.push('Service Categories / Trades');
     markStep(2);
   }
@@ -264,15 +284,12 @@ export function checkProviderSetupComplete(
     markStep(3);
   }
 
-  // Step 4: Identity Verification
-  if (!validateGhanaCard(providerProfile?.ghana_card_number || '').valid) {
-    missing.push('Ghana Card ID');
-    markStep(4);
-  }
+  const idSubmitted = validateGhanaCard(providerProfile?.ghana_card_number || '').valid;
 
   return {
     complete: missing.length === 0,
     missing,
     firstIncompleteStep: firstIncompleteStep || 1,
+    idSubmitted,
   };
 }

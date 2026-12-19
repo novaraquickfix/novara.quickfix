@@ -81,9 +81,12 @@ export default function ProviderHomeScreen() {
       const provRes = setupSnap.providerProfile;
       const setupStatus = checkProviderSetupComplete(profile, provRes, setupSnap.categories);
 
+      // Only require onboarding if the user has no provider profile yet AND hasn't completed setup;
+      // unverified or pending Admin approval never blocks entering the Provider Hub.
       if (
         profile &&
         isValidUuid(profile.id) &&
+        !provRes &&
         (!profile.onboarding_complete || !setupStatus.complete)
       ) {
         navigate('/onboarding/provider', {

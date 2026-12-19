@@ -228,20 +228,31 @@ export const api = {
     categories: string[];
   }> {
     const providerProfile = await api.getProviderProfile(userId);
-    const categories = providerProfile?.id
+    let categories = providerProfile?.id
       ? await api.getProviderCategories(providerProfile.id)
       : [];
+    if (categories.length === 0 && Array.isArray(providerProfile?.availability?._categories)) {
+      categories = providerProfile!.availability!._categories as string[];
+    }
     return { providerProfile, categories };
   },
 
   // Provider Profile & Categories
   async saveProviderProfile(providerData: ProviderProfileRecord, categories: string[]) {
     if (!isSupabaseConfigured()) return { data: null, error: null };
+
+    const enrichedPayload: ProviderProfileRecord = {
+      ...providerData,
+      availability: {
+        ...(providerData.availability || {}),
+        ...(categories.length > 0 ? { _categories: categories } : {}),
+      },
+    };
     
     // Upsert provider profile
     let { data: prov, error: provErr } = await supabase
       .from('provider_profiles')
-      .upsert(providerData, { onConflict: 'user_id' })
+      .upsert(enrichedPayload, { onConflict: 'user_id' })
       .select('id')
       .single();
 
@@ -253,7 +264,7 @@ export const api = {
         phone_verified,
         verified_at,
         ...coreData
-      } = providerData;
+      } = enrichedPayload;
       const fallbackPayload: ProviderProfileRecord = {
         ...coreData,
         availability: {

@@ -269,14 +269,18 @@ export default function ProviderOnboarding() {
     }
     if (step === 4) {
       if (!validateStep4()) return;
-      handleFinish();
+      handleFinish(false);
     }
   };
 
-  const handleFinish = async () => {
+  const handleFinish = async (skipIdForNow = false) => {
+    if (!validateStep1()) { setStep(1); return; }
+    if (!validateStep2()) { setStep(2); return; }
+    if (!validateStep3()) { setStep(3); return; }
+
     const cardRes = validateGhanaCard(ghanaCard);
     const phoneRes = validatePhoneNumber(phone);
-    if (!cardRes.valid || !phoneRes.valid) {
+    if (!skipIdForNow && (!cardRes.valid || !phoneRes.valid || !ghanaCardImageUrl)) {
       setStep(4);
       validateStep4();
       return;
@@ -289,6 +293,9 @@ export default function ProviderOnboarding() {
     const cleanArea = serviceArea.trim();
     const numericPrice = Number(basePrice) || 0;
     const numericYears = Math.max(0, Math.min(60, Math.round(Number(experienceYears) || 0)));
+    const normalizedPhone = phoneRes.valid ? phoneRes.normalized : phone.trim();
+    const normalizedCard = !skipIdForNow && cardRes.valid ? cardRes.normalized : null;
+    const submittedCardImage = !skipIdForNow && ghanaCardImageUrl ? ghanaCardImageUrl : null;
 
     setSaving(true);
     setVerificationError(null);
@@ -302,20 +309,29 @@ export default function ProviderOnboarding() {
       pricingModel,
       basePrice: String(numericPrice),
       currency,
-      phone: phoneRes.normalized,
-      ghanaCardNumber: cardRes.normalized,
-      ghanaCardImageUrl,
+      phone: normalizedPhone,
+      ghanaCardNumber: normalizedCard || '',
+      ghanaCardImageUrl: submittedCardImage || '',
       availability,
     });
 
     const activeUserId = user?.id || profile?.id || userId || `provider-${Date.now()}`;
     const keepExistingVerified =
+      !skipIdForNow &&
       profile?.verification_status === 'verified' &&
       profile?.id_verified === true &&
-      profile?.ghana_card_number === cardRes.normalized &&
-      profile?.ghana_card_image_url === ghanaCardImageUrl;
-    const nextVerStatus = keepExistingVerified ? 'verified' : 'pending';
-    const nextIdVerified = keepExistingVerified;
+      !!normalizedCard &&
+      profile?.ghana_card_number === normalizedCard &&
+      profile?.ghana_card_image_url === submittedCardImage;
+
+    const nextVerStatus = keepExistingVerified
+      ? 'verified'
+      : normalizedCard
+        ? 'pending'
+        : profile?.verification_status === 'verified'
+          ? 'verified'
+          : 'unverified';
+    const nextIdVerified = nextVerStatus === 'verified';
 
     if (isSupabaseConfigured() && isValidUuid(activeUserId)) {
       try {
@@ -325,7 +341,7 @@ export default function ProviderOnboarding() {
           country,
           city: cleanCity,
           currency,
-          phone: phoneRes.normalized,
+          phone: normalizedPhone,
           phone_verified: true,
           onboarding_complete: true,
         });
@@ -349,8 +365,8 @@ export default function ProviderOnboarding() {
             verification_status: nextVerStatus,
             id_verified: nextIdVerified,
             phone_verified: true,
-            ghana_card_number: cardRes.normalized,
-            ghana_card_image_url: ghanaCardImageUrl || null,
+            ghana_card_number: normalizedCard,
+            ghana_card_image_url: submittedCardImage,
             verified_at: keepExistingVerified ? undefined : null,
             availability,
           },
@@ -380,10 +396,10 @@ export default function ProviderOnboarding() {
       email: profile?.email || user?.email || providerData.email || 'provider@quickfix.app',
       full_name: cleanName,
       avatar_url: profile?.avatar_url || user?.user_metadata?.avatar_url || null,
-      phone: phoneRes.normalized,
+      phone: normalizedPhone,
       phone_verified: true,
-      ghana_card_number: cardRes.normalized,
-      ghana_card_image_url: ghanaCardImageUrl || null,
+      ghana_card_number: normalizedCard,
+      ghana_card_image_url: submittedCardImage,
       id_verified: nextIdVerified,
       verification_status: nextVerStatus,
       role: 'provider',
@@ -872,15 +888,27 @@ export default function ProviderOnboarding() {
                       <div />
                     )}
 
-                    <Button
-                      size="lg"
-                      isLoading={saving}
-                      onClick={handleNext}
-                      rightIcon={<ArrowRight className="w-5 h-5" />}
-                      className="bg-[#38BDF8] hover:bg-[#0EA5E9] text-white font-bold py-3.5 px-8 shadow-md shadow-sky-200 dark:shadow-none"
-                    >
-                      {step === 4 ? 'Activate Provider Profile' : 'Next Step'}
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {step === 4 && (
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => handleFinish(true)}
+                          className="text-xs font-bold text-[#0284C7] dark:text-sky-400 hover:underline px-3 py-2 disabled:opacity-50"
+                        >
+                          Skip ID for now &amp; enter Provider Hub →
+                        </button>
+                      )}
+                      <Button
+                        size="lg"
+                        isLoading={saving}
+                        onClick={handleNext}
+                        rightIcon={<ArrowRight className="w-5 h-5" />}
+                        className="bg-[#38BDF8] hover:bg-[#0EA5E9] text-white font-bold py-3.5 px-8 shadow-md shadow-sky-200 dark:shadow-none"
+                      >
+                        {step === 4 ? 'Submit & Enter Provider Hub' : 'Next Step'}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -898,10 +926,12 @@ export default function ProviderOnboarding() {
                   Provider Profile Live! 🚀
                 </h1>
                 <p className="text-gray-500 dark:text-gray-400 text-xs max-w-xs mx-auto mb-6">
-                  Welcome, <strong>{fullName}</strong>! Your business <strong>{businessName}</strong> is active in {serviceArea}.{' '}
+                  Welcome, <strong>{fullName}</strong>! Your business <strong>{businessName}</strong> is live in {serviceArea} — you can enter the Provider Hub right away.{' '}
                   {profile?.id_verified && profile?.verification_status === 'verified'
                     ? 'Your Verified ID badge is active.'
-                    : 'Your Ghana Card has been submitted to QuickFix Admin for final ID review.'}
+                    : profile?.verification_status === 'pending'
+                      ? 'Your Ghana Card is pending QuickFix Admin review before your Verified ID badge appears.'
+                      : 'You can submit your Ghana Card anytime from your Provider Hub or Settings to get your Verified ID badge.'}
                 </p>
 
                 <div className="p-4 rounded-3xl bg-sky-50 dark:bg-sky-900/20 border border-sky-200 dark:border-sky-800 text-left mb-6 space-y-2">
@@ -921,14 +951,18 @@ export default function ProviderOnboarding() {
                   </div>
                   <div className="flex items-center justify-between text-xs font-semibold text-gray-700 dark:text-gray-300">
                     <span>Ghana Card:</span>
-                    <span className="font-mono text-gray-900 dark:text-white font-bold">{maskGhanaCard(ghanaCard)}</span>
+                    <span className="font-mono text-gray-900 dark:text-white font-bold">
+                      {profile?.ghana_card_number ? maskGhanaCard(profile.ghana_card_number) : 'Submit later'}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between text-xs font-semibold text-gray-700 dark:text-gray-300">
                     <span>Verification:</span>
                     {profile?.id_verified && profile?.verification_status === 'verified' ? (
                       <span className="text-green-600 dark:text-green-400 font-bold">✓ Verified ID Active</span>
-                    ) : (
+                    ) : profile?.verification_status === 'pending' ? (
                       <span className="text-sky-600 dark:text-sky-400 font-bold">⏳ Pending Admin Review</span>
+                    ) : (
+                      <span className="text-amber-600 dark:text-amber-400 font-bold">Not verified yet</span>
                     )}
                   </div>
                 </div>
