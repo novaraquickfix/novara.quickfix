@@ -1353,15 +1353,32 @@ export default function AdminDashboardScreen() {
                       <span className="font-mono font-black text-gray-900 dark:text-white">
                         {selectedProvider.ghana_card_number || 'Not provided'}
                       </span>
+                      {(selectedProvider.kyc_firstnames || selectedProvider.kyc_surname) && (
+                        <span className="block text-[10px] text-gray-500 mt-0.5">
+                          Holder: {[selectedProvider.kyc_firstnames, selectedProvider.kyc_surname].filter(Boolean).join(' ')}
+                        </span>
+                      )}
                     </div>
                     <div className="bg-white dark:bg-gray-800 rounded-xl p-3 border border-sky-100 dark:border-gray-700">
-                      <span className="text-[10px] text-gray-400 block">Phone Number</span>
+                      <span className="text-[10px] text-gray-400 block">
+                        Phone / MoMo {selectedProvider.momo_network ? `(${selectedProvider.momo_network.toUpperCase()})` : ''}
+                      </span>
                       <span className="font-bold text-gray-900 dark:text-white">
                         {selectedProvider.profile?.phone || 'Not provided'}{' '}
                         {selectedProvider.phone_verified && (
                           <span className="text-green-600 text-[10px]">(Verified)</span>
                         )}
                       </span>
+                      {selectedProvider.momo_registered_name && (
+                        <span
+                          className={`block text-[10px] font-bold mt-0.5 ${
+                            selectedProvider.kyc_name_matches_momo ? 'text-green-600' : 'text-amber-600'
+                          }`}
+                        >
+                          MoMo Name: {selectedProvider.momo_registered_name}{' '}
+                          {selectedProvider.kyc_name_matches_momo ? '✓ Matches Card' : '⚠ Check Name Match'}
+                        </span>
+                      )}
                     </div>
                   </div>
 
