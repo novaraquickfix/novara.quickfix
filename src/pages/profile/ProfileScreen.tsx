@@ -671,12 +671,12 @@ export default function ProfileScreen() {
                           </h3>
                           <p className="text-xs text-gray-600 dark:text-gray-300 mt-0.5">
                             {isVerifiedProvider
-                              ? `Verified Phone: ${profile?.phone}`
+                              ? `Verified SIM: ${profile?.phone}`
                               : isPending
                                 ? 'QuickFix Admin is reviewing your Ghana Card photo to activate your badge.'
                                 : isRejected
                                   ? 'Please upload a clear Ghana Card photo and re-submit for review.'
-                                  : 'Submit your Ghana Card ID, Phone Number, and card photo for Admin approval.'}
+                                  : 'Submit your SIM-linked Ghana Card ID, SIM Number, and card photo for Admin approval.'}
                           </p>
                         </div>
                       </div>

@@ -5,9 +5,6 @@ import { GhanaCardVerificationForm } from './GhanaCardVerificationForm';
 import {
   validateGhanaCard,
   validatePhoneNumber,
-  detectGhanaMomoChannel,
-  splitFullNameForKyc,
-  type GhanaMomoChannel,
 } from '../../lib/verification';
 import { useAuthStore } from '../../store/authStore';
 import { useUiStore } from '../../store/uiStore';
@@ -27,29 +24,16 @@ export function GhanaCardVerificationModal({
   const { profile, setProfile } = useAuthStore();
   const notify = useUiStore((s) => s.notify);
 
-  const initialNames = splitFullNameForKyc(profile?.full_name);
-
   const [ghanaCard, setGhanaCard] = useState(profile?.ghana_card_number || '');
   const [phone, setPhone] = useState(profile?.phone || '');
-  const [momoChannel, setMomoChannel] = useState<GhanaMomoChannel>(
-    detectGhanaMomoChannel(profile?.phone || '')
-  );
-  const [firstnames, setFirstnames] = useState(initialNames.firstnames);
-  const [surname, setSurname] = useState(initialNames.surname);
-  const [gender, setGender] = useState<'male' | 'female'>('male');
-  const [dateOfBirth, setDateOfBirth] = useState('');
   const [cardImageUrl, setCardImageUrl] = useState(profile?.ghana_card_image_url || '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (isOpen && profile) {
-      const split = splitFullNameForKyc(profile.full_name);
       setGhanaCard(profile.ghana_card_number || '');
       setPhone(profile.phone || '');
-      setMomoChannel(detectGhanaMomoChannel(profile.phone || ''));
-      setFirstnames((prev) => prev || split.firstnames);
-      setSurname((prev) => prev || split.surname);
       setCardImageUrl(profile.ghana_card_image_url || '');
       setError(null);
     }
@@ -68,17 +52,7 @@ export function GhanaCardVerificationModal({
 
     const phoneRes = validatePhoneNumber(phone);
     if (!phoneRes.valid) {
-      setError(phoneRes.error || 'Invalid phone number');
-      return;
-    }
-
-    if (!firstnames.trim() || !surname.trim()) {
-      setError('Enter the First Name(s) and Surname printed on your Ghana Card.');
-      return;
-    }
-
-    if (!dateOfBirth.trim()) {
-      setError('Select the Date of Birth printed on your Ghana Card.');
+      setError(phoneRes.error || 'Invalid SIM / phone number');
       return;
     }
 
@@ -89,48 +63,27 @@ export function GhanaCardVerificationModal({
 
     setSaving(true);
     try {
-      const result = await api.verifyGhanaKycWithHubtel({
-        userId: profile.id,
-        ghanaCardNumber: cardRes.normalized,
+      const { error: dbErr } = await api.verifyProviderIdentity(profile.id, {
+        ghana_card_number: cardRes.normalized,
+        ghana_card_image_url: cardImageUrl || null,
         phone: phoneRes.normalized,
-        momoChannel,
-        surname: surname.trim(),
-        firstnames: firstnames.trim(),
-        gender,
-        dateOfBirth: dateOfBirth.trim(),
-        cardImageUrl: cardImageUrl || null,
-        businessName: profile.full_name || 'Service Provider',
+        business_name: profile.full_name || 'Service Provider',
       });
 
-      if (result.mode === 'duplicate_card') {
-        setError(result.message);
+      if (dbErr) {
+        if (dbErr.code === '23505') {
+          setError('This Ghana Card number is already linked to another QuickFix provider account.');
+        } else {
+          setError(dbErr.message || 'Could not save verification details. Please try again.');
+        }
         return;
       }
 
-      if (result.mode === 'momo_name_mismatch' || result.mode === 'ghana_card_mismatch') {
-        setError(result.message);
-        setProfile({
-          ...profile,
-          phone: phoneRes.normalized,
-          phone_verified: true,
-          ghana_card_number: cardRes.normalized,
-          ghana_card_image_url: cardImageUrl || null,
-          id_verified: false,
-          verification_status: 'pending',
-        });
-        return;
-      }
-
-      const verifiedNow = !!result.verified;
-      const keepExistingSame =
-        !verifiedNow &&
-        !result.configured &&
+      const isAlreadySameVerified =
         profile.verification_status === 'verified' &&
         profile.id_verified === true &&
         profile.ghana_card_number === cardRes.normalized &&
         profile.ghana_card_image_url === cardImageUrl;
-
-      const finalVerified = verifiedNow || keepExistingSame;
 
       setProfile({
         ...profile,
@@ -138,14 +91,16 @@ export function GhanaCardVerificationModal({
         phone_verified: true,
         ghana_card_number: cardRes.normalized,
         ghana_card_image_url: cardImageUrl || null,
-        id_verified: finalVerified,
-        verification_status: finalVerified ? 'verified' : 'pending',
+        id_verified: isAlreadySameVerified,
+        verification_status: isAlreadySameVerified ? 'verified' : 'pending',
       });
 
       notify(
-        finalVerified ? 'Verified via Hubtel NIA + MoMo! 🛡️' : 'Submitted for Admin Review ⏳',
-        result.message,
-        finalVerified ? 'success' : 'info'
+        isAlreadySameVerified ? 'SIM & ID Confirmed 🛡️' : 'Submitted for Admin Review ⏳',
+        isAlreadySameVerified
+          ? 'Your verified Ghana Card & SIM number remain active.'
+          : `Ghana Card ${cardRes.normalized} & SIM ${phoneRes.normalized} submitted. QuickFix Admin will approve your Verified ID badge after inspecting your card photo.`,
+        isAlreadySameVerified ? 'success' : 'info'
       );
       onVerified?.();
       onClose();
@@ -170,7 +125,7 @@ export function GhanaCardVerificationModal({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 60, opacity: 0 }}
             transition={{ type: 'spring', damping: 26, stiffness: 300 }}
-            className="relative w-full sm:max-w-lg max-h-[92dvh] flex flex-col bg-white dark:bg-gray-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-sky-100 dark:border-gray-800 overflow-hidden"
+            className="relative w-full sm:max-w-md max-h-[92dvh] flex flex-col bg-white dark:bg-gray-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-sky-100 dark:border-gray-800 overflow-hidden"
           >
             {/* Pinned Header */}
             <div className="shrink-0 px-5 pt-4 pb-3 border-b border-sky-50 dark:border-gray-800 flex items-center justify-between">
@@ -180,10 +135,10 @@ export function GhanaCardVerificationModal({
                 </div>
                 <div>
                   <h3 className="font-black text-sm text-gray-900 dark:text-white leading-tight">
-                    Verify Ghana Card &amp; MoMo Number
+                    Verify Ghana Card &amp; SIM Number
                   </h3>
                   <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                    Matches your MoMo registration name with NIA Ghana Card
+                    Ghana Card must belong to your registered SIM number
                   </p>
                 </div>
               </div>
@@ -203,16 +158,6 @@ export function GhanaCardVerificationModal({
                 onGhanaCardChange={(v) => { setGhanaCard(v); setError(null); }}
                 phone={phone}
                 onPhoneChange={(v) => { setPhone(v); setError(null); }}
-                momoChannel={momoChannel}
-                onMomoChannelChange={setMomoChannel}
-                firstnames={firstnames}
-                onFirstnamesChange={(v) => { setFirstnames(v); setError(null); }}
-                surname={surname}
-                onSurnameChange={(v) => { setSurname(v); setError(null); }}
-                gender={gender}
-                onGenderChange={setGender}
-                dateOfBirth={dateOfBirth}
-                onDateOfBirthChange={(v) => { setDateOfBirth(v); setError(null); }}
                 cardImageUrl={cardImageUrl}
                 onCardImageChange={setCardImageUrl}
                 error={error}
@@ -229,7 +174,7 @@ export function GhanaCardVerificationModal({
                 ) : (
                   <CheckCircle2 className="w-4 h-4" />
                 )}
-                <span>{saving ? 'Checking Ghana Card & MoMo…' : 'Verify Ghana Card & MoMo'}</span>
+                <span>{saving ? 'Submitting…' : 'Submit for Admin Review'}</span>
               </button>
             </form>
           </motion.div>

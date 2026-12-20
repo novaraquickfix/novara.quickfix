@@ -498,7 +498,7 @@ export default function ProviderHomeScreen() {
                     statusText: hasGhanaCard ? maskGhanaCard(profile?.ghana_card_number) : 'Required',
                   },
                   {
-                    label: 'Phone Number',
+                    label: 'SIM / Phone Number',
                     ok: hasPhone,
                     statusText: hasPhone ? '✓ Verified' : 'Required',
                   },
@@ -532,7 +532,7 @@ export default function ProviderHomeScreen() {
                     : 'bg-[#38BDF8] hover:bg-[#0EA5E9] text-white shadow-sm shadow-sky-200/50'
                 }`}
               >
-                {isVerifiedId ? 'Update Verified ID' : 'Verify Ghana Card & Phone'}
+                {isVerifiedId ? 'Update Verified ID' : 'Verify Ghana Card & SIM'}
               </button>
             </div>
 

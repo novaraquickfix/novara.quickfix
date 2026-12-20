@@ -69,16 +69,6 @@ export interface ProviderProfileRecord {
   ghana_card_number?: string | null;
   ghana_card_image_url?: string | null;
   verified_at?: string | null;
-  momo_network?: 'mtn-gh' | 'vodafone-gh' | 'tigo-gh' | null;
-  momo_registered_name?: string | null;
-  kyc_surname?: string | null;
-  kyc_firstnames?: string | null;
-  kyc_gender?: 'male' | 'female' | null;
-  kyc_date_of_birth?: string | null;
-  kyc_match_score?: string | null;
-  kyc_provider?: string | null;
-  kyc_name_matches_momo?: boolean | null;
-  kyc_checked_at?: string | null;
   payout_channel?: 'mobile_money' | 'ghipss' | 'nuban' | null;
   payout_bank_name?: string | null;
   payout_bank_code?: string | null;
@@ -350,91 +340,6 @@ export const api = {
 
     const { error } = await api.saveProviderProfile(record, []);
     return { error };
-  },
-
-  async verifyGhanaKycWithHubtel(payload: {
-    userId: string;
-    ghanaCardNumber: string;
-    phone: string;
-    momoChannel: 'mtn-gh' | 'vodafone-gh' | 'tigo-gh';
-    surname: string;
-    firstnames: string;
-    gender: 'male' | 'female';
-    dateOfBirth: string;
-    cardImageUrl?: string | null;
-    businessName?: string;
-  }): Promise<{
-    ok: boolean;
-    verified: boolean;
-    configured: boolean;
-    mode: string;
-    momoRegisteredName?: string | null;
-    cardScore?: string;
-    message: string;
-    error?: any;
-  }> {
-    if (!isSupabaseConfigured() || !isValidUuid(payload.userId)) {
-      return {
-        ok: true,
-        verified: false,
-        configured: false,
-        mode: 'pending_admin_review',
-        message: 'Saved locally. Connect Supabase + Hubtel secrets for live NIA & MoMo verification.',
-      };
-    }
-
-    try {
-      const { data, error } = await supabase.functions.invoke('hubtel-verify-kyc', {
-        body: payload,
-      });
-
-      if (!error && data) {
-        return data;
-      }
-
-      // Edge function might return 400/409 JSON inside FunctionsHttpError context
-      const errMsg = (error as any)?.message || '';
-      if (/409|already linked/i.test(errMsg)) {
-        return {
-          ok: false,
-          verified: false,
-          configured: false,
-          mode: 'duplicate_card',
-          message: 'This Ghana Card number is already linked to another QuickFix provider account.',
-          error,
-        };
-      }
-    } catch {
-      // Fall through to pending DB submission
-    }
-
-    // Fallback: persist KYC submission in `pending` state when Edge Function isn't deployed yet
-    const { error: dbErr } = await api.verifyProviderIdentity(payload.userId, {
-      ghana_card_number: payload.ghanaCardNumber,
-      ghana_card_image_url: payload.cardImageUrl || null,
-      phone: payload.phone,
-      business_name: payload.businessName,
-    });
-
-    if (dbErr && dbErr.code === '23505') {
-      return {
-        ok: false,
-        verified: false,
-        configured: false,
-        mode: 'duplicate_card',
-        message: 'This Ghana Card number is already linked to another QuickFix provider account.',
-        error: dbErr,
-      };
-    }
-
-    return {
-      ok: true,
-      verified: false,
-      configured: false,
-      mode: 'pending_admin_review',
-      message:
-        'Ghana Card & MoMo number submitted for QuickFix Admin review (deploy `hubtel-verify-kyc` with Hubtel API secrets for instant NIA + MoMo auto-matching).',
-    };
   },
 
   async savePayoutAccount(
@@ -1214,13 +1119,6 @@ export interface AdminProviderDetail {
   ghana_card_number: string | null;
   ghana_card_image_url: string | null;
   verified_at: string | null;
-  momo_network: string | null;
-  momo_registered_name: string | null;
-  kyc_surname: string | null;
-  kyc_firstnames: string | null;
-  kyc_match_score: string | null;
-  kyc_provider: string | null;
-  kyc_name_matches_momo: boolean;
   payout_channel: 'mobile_money' | 'ghipss' | 'nuban' | null;
   payout_bank_name: string | null;
   payout_bank_code: string | null;
@@ -1332,13 +1230,6 @@ export const adminApi = {
         ghana_card_number: p.ghana_card_number || verMeta?.ghana_card_number || null,
         ghana_card_image_url: p.ghana_card_image_url || verMeta?.ghana_card_image_url || null,
         verified_at: p.verified_at || verMeta?.verified_at || null,
-        momo_network: p.momo_network || null,
-        momo_registered_name: p.momo_registered_name || null,
-        kyc_surname: p.kyc_surname || null,
-        kyc_firstnames: p.kyc_firstnames || null,
-        kyc_match_score: p.kyc_match_score || null,
-        kyc_provider: p.kyc_provider || null,
-        kyc_name_matches_momo: !!p.kyc_name_matches_momo,
         payout_channel: p.payout_channel || null,
         payout_bank_name: p.payout_bank_name || null,
         payout_bank_code: p.payout_bank_code || null,

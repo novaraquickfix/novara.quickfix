@@ -16,9 +16,6 @@ import {
   validateGhanaCard,
   validatePhoneNumber,
   maskGhanaCard,
-  detectGhanaMomoChannel,
-  splitFullNameForKyc,
-  type GhanaMomoChannel,
 } from '../../lib/verification';
 
 const PLACEHOLDER_BIZ = new Set([
@@ -85,17 +82,10 @@ export default function ProviderOnboarding() {
     }
   );
 
-  // Step 4: Ghana Card, MoMo Match & Identity Verification
+  // Step 4: Ghana Card & SIM Number Identity Verification
   const [ghanaCard, setGhanaCard] = useState(
     profile?.ghana_card_number || providerData.ghanaCardNumber || ''
   );
-  const [momoChannel, setMomoChannel] = useState<GhanaMomoChannel>(
-    detectGhanaMomoChannel(profile?.phone || providerData.phone || '')
-  );
-  const [kycFirstnames, setKycFirstnames] = useState('');
-  const [kycSurname, setKycSurname] = useState('');
-  const [kycGender, setKycGender] = useState<'male' | 'female'>('male');
-  const [kycDob, setKycDob] = useState('');
   const [ghanaCardImageUrl, setGhanaCardImageUrl] = useState(
     profile?.ghana_card_image_url || providerData.ghanaCardImageUrl || ''
   );
@@ -113,16 +103,6 @@ export default function ProviderOnboarding() {
     if (profile?.country) setCountry(profile.country);
     if (profile?.city) setCity((prev) => prev || profile.city || '');
   }, [profile?.full_name, profile?.phone, profile?.country, profile?.city, user?.user_metadata?.full_name]);
-
-  useEffect(() => {
-    const split = splitFullNameForKyc(fullName);
-    if (split.firstnames) setKycFirstnames((prev) => prev || split.firstnames);
-    if (split.surname) setKycSurname((prev) => prev || split.surname);
-  }, [fullName]);
-
-  useEffect(() => {
-    setMomoChannel(detectGhanaMomoChannel(phone));
-  }, [phone]);
 
   // Hydrate existing business provider record from Supabase if switching or resuming
   useEffect(() => {
@@ -272,19 +252,11 @@ export default function ProviderOnboarding() {
     }
     const phoneRes = validatePhoneNumber(phone);
     if (!phoneRes.valid) {
-      setVerificationError(phoneRes.error || 'Please enter a valid phone number.');
-      return false;
-    }
-    if (!kycFirstnames.trim() || !kycSurname.trim()) {
-      setVerificationError('Enter the First Name(s) and Surname printed on your Ghana Card.');
-      return false;
-    }
-    if (!kycDob.trim()) {
-      setVerificationError('Select your Date of Birth as printed on your Ghana Card.');
+      setVerificationError(phoneRes.error || 'Please enter a valid SIM / phone number.');
       return false;
     }
     if (!ghanaCardImageUrl) {
-      setVerificationError('Please upload a clear front photo of your Ghana Card.');
+      setVerificationError('Please upload a clear front photo of your Ghana Card for Admin review.');
       return false;
     }
     setVerificationError(null);
@@ -348,9 +320,23 @@ export default function ProviderOnboarding() {
     });
 
     const activeUserId = user?.id || profile?.id || userId || `provider-${Date.now()}`;
-    let finalVerStatus: 'unverified' | 'pending' | 'verified' | 'rejected' =
-      normalizedCard ? 'pending' : profile?.verification_status === 'verified' ? 'verified' : 'unverified';
-    let finalIdVerified = finalVerStatus === 'verified';
+    const keepExistingVerified =
+      !skipIdForNow &&
+      profile?.verification_status === 'verified' &&
+      profile?.id_verified === true &&
+      !!normalizedCard &&
+      profile?.ghana_card_number === normalizedCard &&
+      profile?.ghana_card_image_url === submittedCardImage;
+
+    const finalVerStatus: 'unverified' | 'pending' | 'verified' | 'rejected' =
+      keepExistingVerified
+        ? 'verified'
+        : normalizedCard
+          ? 'pending'
+          : profile?.verification_status === 'verified'
+            ? 'verified'
+            : 'unverified';
+    const finalIdVerified = finalVerStatus === 'verified';
 
     if (isSupabaseConfigured() && isValidUuid(activeUserId)) {
       try {
@@ -386,7 +372,7 @@ export default function ProviderOnboarding() {
             phone_verified: true,
             ghana_card_number: normalizedCard,
             ghana_card_image_url: submittedCardImage,
-            verified_at: finalIdVerified ? undefined : null,
+            verified_at: keepExistingVerified ? undefined : null,
             availability,
           },
           categories
@@ -402,42 +388,6 @@ export default function ProviderOnboarding() {
           }
           setSaving(false);
           return;
-        }
-
-        // Run Hubtel NIA Ghana Card + MoMo Registered Name Cross-Check when ID details were submitted
-        if (!skipIdForNow && normalizedCard) {
-          const hubtelRes = await api.verifyGhanaKycWithHubtel({
-            userId: activeUserId,
-            ghanaCardNumber: normalizedCard,
-            phone: normalizedPhone,
-            momoChannel,
-            surname: kycSurname.trim(),
-            firstnames: kycFirstnames.trim(),
-            gender: kycGender,
-            dateOfBirth: kycDob.trim(),
-            cardImageUrl: submittedCardImage,
-            businessName: cleanBiz,
-          });
-
-          if (hubtelRes.mode === 'duplicate_card') {
-            setVerificationError(hubtelRes.message);
-            setSaving(false);
-            return;
-          }
-
-          if (hubtelRes.verified) {
-            finalVerStatus = 'verified';
-            finalIdVerified = true;
-          } else {
-            finalVerStatus = 'pending';
-            finalIdVerified = false;
-            if (hubtelRes.mode === 'momo_name_mismatch' || hubtelRes.mode === 'ghana_card_mismatch') {
-              setVerificationError(hubtelRes.message);
-              // Still let them proceed if they want, or allow correcting details right here
-              setSaving(false);
-              return;
-            }
-          }
         }
       } catch (e: any) {
         setVerificationError(e?.message || 'Error saving provider profile to Supabase.');
@@ -473,7 +423,7 @@ export default function ProviderOnboarding() {
     { num: 1, title: 'Personal Profile', subtitle: 'Your name, phone & city' },
     { num: 2, title: 'Business Profile', subtitle: 'Trade name, skills & bio' },
     { num: 3, title: 'Area & Pricing', subtitle: 'Coverage, rates & schedule' },
-    { num: 4, title: 'ID Verification', subtitle: 'Ghana Card & phone check' },
+    { num: 4, title: 'ID Verification', subtitle: 'Ghana Card & SIM number' },
   ];
 
   const canReturnToSettings = !!(profile?.onboarding_complete && navState?.fromSwitch);
@@ -554,22 +504,20 @@ export default function ProviderOnboarding() {
                               setStep(s.num);
                             }
                           }}
-                          className={`w-full text-left flex items-center gap-3 p-2.5 rounded-2xl transition ${
-                            step === s.num
-                              ? 'bg-white dark:bg-gray-800 shadow-sm border border-sky-200 dark:border-sky-800'
-                              : s.num < step
-                                ? 'opacity-90 hover:bg-white/60 dark:hover:bg-gray-800/60 cursor-pointer'
-                                : 'opacity-65 cursor-default'
-                          }`}
+                          className={`w-full text-left flex items-center gap-3 p-2.5 rounded-2xl transition ${step === s.num
+                            ? 'bg-white dark:bg-gray-800 shadow-sm border border-sky-200 dark:border-sky-800'
+                            : s.num < step
+                              ? 'opacity-90 hover:bg-white/60 dark:hover:bg-gray-800/60 cursor-pointer'
+                              : 'opacity-65 cursor-default'
+                            }`}
                         >
                           <div
-                            className={`w-7 h-7 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
-                              step > s.num
-                                ? 'bg-green-500 text-white'
-                                : step === s.num
-                                  ? 'bg-[#38BDF8] text-white'
-                                  : 'bg-gray-100 dark:bg-gray-800 text-gray-400'
-                            }`}
+                            className={`w-7 h-7 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${step > s.num
+                              ? 'bg-green-500 text-white'
+                              : step === s.num
+                                ? 'bg-[#38BDF8] text-white'
+                                : 'bg-gray-100 dark:bg-gray-800 text-gray-400'
+                              }`}
                           >
                             {step > s.num ? '✓' : s.num}
                           </div>
@@ -772,11 +720,10 @@ export default function ProviderOnboarding() {
                                     key={cat.id}
                                     type="button"
                                     onClick={() => toggleCategory(cat.id)}
-                                    className={`p-2.5 rounded-2xl border text-left transition flex items-center gap-2 ${
-                                      selected
-                                        ? 'border-[#38BDF8] bg-sky-50/80 dark:bg-sky-900/30 shadow-sm ring-1 ring-[#38BDF8]'
-                                        : 'border-gray-200 dark:border-gray-700 hover:border-sky-200'
-                                    }`}
+                                    className={`p-2.5 rounded-2xl border text-left transition flex items-center gap-2 ${selected
+                                      ? 'border-[#38BDF8] bg-sky-50/80 dark:bg-sky-900/30 shadow-sm ring-1 ring-[#38BDF8]'
+                                      : 'border-gray-200 dark:border-gray-700 hover:border-sky-200'
+                                      }`}
                                   >
                                     <span className="text-lg">{cat.icon}</span>
                                     <span className="text-[11px] font-bold text-gray-900 dark:text-white flex-1 truncate">
@@ -880,11 +827,10 @@ export default function ProviderOnboarding() {
                                     key={day}
                                     type="button"
                                     onClick={() => toggleDay(day)}
-                                    className={`p-2.5 rounded-2xl border font-bold text-xs transition ${
-                                      active
-                                        ? 'border-[#38BDF8] bg-sky-50 dark:bg-sky-900/30 text-[#0284C7] dark:text-sky-400 ring-1 ring-[#38BDF8]'
-                                        : 'border-gray-200 dark:border-gray-700 text-gray-400 hover:border-gray-300'
-                                    }`}
+                                    className={`p-2.5 rounded-2xl border font-bold text-xs transition ${active
+                                      ? 'border-[#38BDF8] bg-sky-50 dark:bg-sky-900/30 text-[#0284C7] dark:text-sky-400 ring-1 ring-[#38BDF8]'
+                                      : 'border-gray-200 dark:border-gray-700 text-gray-400 hover:border-gray-300'
+                                      }`}
                                   >
                                     {day} {active ? '✓' : ''}
                                   </button>
@@ -910,16 +856,6 @@ export default function ProviderOnboarding() {
                             onGhanaCardChange={(v) => { setGhanaCard(v); setVerificationError(null); }}
                             phone={phone}
                             onPhoneChange={(v) => { setPhone(v); setVerificationError(null); }}
-                            momoChannel={momoChannel}
-                            onMomoChannelChange={setMomoChannel}
-                            firstnames={kycFirstnames}
-                            onFirstnamesChange={(v) => { setKycFirstnames(v); setVerificationError(null); }}
-                            surname={kycSurname}
-                            onSurnameChange={(v) => { setKycSurname(v); setVerificationError(null); }}
-                            gender={kycGender}
-                            onGenderChange={setKycGender}
-                            dateOfBirth={kycDob}
-                            onDateOfBirthChange={(v) => { setKycDob(v); setVerificationError(null); }}
                             cardImageUrl={ghanaCardImageUrl}
                             onCardImageChange={setGhanaCardImageUrl}
                             error={verificationError}

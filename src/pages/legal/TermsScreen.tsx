@@ -95,7 +95,7 @@ const SECTIONS: TermsSection[] = [
         </p>
         <ul className="list-disc pl-5 space-y-1.5">
           <li>
-            <strong>Ghana Card Requirement:</strong> Providers must submit a valid National Identification Authority (NIA) Ghana Card Personal ID Number in the format <code className="px-1.5 py-0.5 rounded bg-sky-50 dark:bg-gray-800 font-mono text-[11px] text-[#0284C7] dark:text-sky-400">GHA-XXXXXXXXX-X</code> along with a clear photo of the card when requested for manual compliance review.
+            <strong>Ghana Card &amp; SIM Number Requirement:</strong> Providers must submit a valid National Identification Authority (NIA) Ghana Card Personal ID Number in the format <code className="px-1.5 py-0.5 rounded bg-sky-50 dark:bg-gray-800 font-mono text-[11px] text-[#0284C7] dark:text-sky-400">GHA-XXXXXXXXX-X</code> registered to their active SIM number, along with a clear photo of the card for compliance review.
           </li>
           <li>
             <strong>One Card Per Account:</strong> Each Ghana Card number may only be linked to a single Provider profile. Duplicate or shared ID submissions will be rejected automatically.

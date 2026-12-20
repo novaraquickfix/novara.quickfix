@@ -1,51 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 
-export type GhanaMomoChannel = 'mtn-gh' | 'vodafone-gh' | 'tigo-gh';
-
-export const GHANA_MOMO_NETWORKS: {
-  id: GhanaMomoChannel;
-  label: string;
-  short: string;
-}[] = [
-  { id: 'mtn-gh', label: 'MTN Mobile Money (MoMo)', short: 'MTN MoMo' },
-  { id: 'vodafone-gh', label: 'Telecel Cash (Vodafone)', short: 'Telecel Cash' },
-  { id: 'tigo-gh', label: 'AT Money (AirtelTigo)', short: 'AT Money' },
-];
-
-export function toGhanaLocalMsisdn(raw: string): string {
-  const digits = String(raw || '').replace(/\D/g, '');
-  if (digits.startsWith('233') && digits.length === 12) {
-    return `0${digits.slice(3)}`;
-  }
-  if (digits.startsWith('0') && digits.length === 10) {
-    return digits;
-  }
-  return digits;
-}
-
-export function detectGhanaMomoChannel(rawPhone: string): GhanaMomoChannel {
-  const local = toGhanaLocalMsisdn(rawPhone);
-  if (/^0(20|50)/.test(local)) return 'vodafone-gh';
-  if (/^0(26|27|56|57)/.test(local)) return 'tigo-gh';
-  return 'mtn-gh';
-}
-
-export function splitFullNameForKyc(fullName?: string | null): {
-  firstnames: string;
-  surname: string;
-} {
-  const parts = String(fullName || '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (parts.length === 0) return { firstnames: '', surname: '' };
-  if (parts.length === 1) return { firstnames: parts[0], surname: '' };
-  return {
-    firstnames: parts.slice(0, -1).join(' '),
-    surname: parts[parts.length - 1],
-  };
-}
-
 /**
  * Formats user input progressively into official Ghana Card PIN format: GHA-XXXXXXXXX-X
  */
